@@ -1,0 +1,18 @@
+# Environment variables and API keys
+.env
+.env.*
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Temporary video files
+work/
+output/
+
+# Virtual environments
+venv/
+.venv/
+
+# IDE settings
+.vscode/
