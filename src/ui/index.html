@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ViralClipper Studio v3 Pro</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M12 9l10 7-10 7V9z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header / Telemetry Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4">
+            <polygon points="6 3 20 12 6 21 6 3" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">ViralClipper Studio</span>
+          <span class="badge badge-accent">v3 PRO</span>
+        </div>
+      </div>
+
+      <div class="telemetry-strip" id="telemetry-strip">
+        <span class="tele-pill" id="tele-gpu">GPU: Checking...</span>
+        <span class="tele-pill" id="tele-ram">RAM: --</span>
+        <span class="tele-pill" id="tele-disk">Disk: --</span>
+        <span class="tele-pill" id="tele-gemini">Gemini: --</span>
+      </div>
+
+      <div class="job-banner" id="job-banner">
+        <span class="status-dot" id="job-dot"></span>
+        <span class="job-text" id="job-header-text">Idle · Ready</span>
+        <button class="btn btn-danger btn-xs hidden" id="btn-stop-job">Stop</button>
+      </div>
+    </header>
+
+    <div class="workspace-frame">
+      <!-- Left Studio Sidebar -->
+      <aside class="sidebar">
+        <nav class="nav-list">
+          <button class="nav-item active" data-tab="studio">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+            </svg>
+            <span>Viral Studio</span>
+          </button>
+          <button class="nav-item" data-tab="library">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="6" y="2" width="12" height="20" rx="2.5"/>
+              <polygon points="10 9 16 12 10 15 10 9" fill="currentColor"/>
+            </svg>
+            <span>Shorts Library</span>
+            <span class="nav-count" id="nav-library-count">0</span>
+          </button>
+          <button class="nav-item" data-tab="settings">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1.02 1.44 1.09H21a2 2 0 1 1 0 4h-.09c-.65.07-1.18.49-1.51 1.09z"/>
+            </svg>
+            <span>Cloud & Settings</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <button class="btn btn-secondary btn-full" id="btn-open-output-root">
+            Open output/ Folder
+          </button>
+          <div class="sidebar-note">
+            Two-Stage AI Hunter +<br/>NVENC 60fps Pro Editor
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Tab Views -->
+      <main class="main-area">
+        <!-- TAB 1: VIRAL STUDIO -->
+        <section class="tab-view active" id="tab-studio">
+          <!-- Input & Config Deck -->
+          <div class="panel studio-controls">
+            <div class="url-row">
+              <div class="input-group flex-1">
+                <label for="input-url">YouTube Video / Stream URL</label>
+                <input id="input-url" type="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" />
+              </div>
+              <div class="action-buttons">
+                <button class="btn btn-secondary" id="btn-analyze">
+                  1. Analyze &amp; Hunt Clips
+                </button>
+                <button class="btn btn-primary" id="btn-auto-batch">
+                  ⚡ Full Auto Batch
+                </button>
+              </div>
+            </div>
+
+            <!-- Category Framing Wireframes + Switches -->
+            <div class="config-grid">
+              <div class="category-group">
+                <label class="field-label">Layout Category</label>
+                <div class="category-cards" id="category-cards">
+                  <button class="cat-card active" data-cat="gaming_cam" type="button">
+                    <div class="cat-wireframe wf-gaming">
+                      <span class="wf-top">CAM</span>
+                      <span class="wf-bot">GAME</span>
+                    </div>
+                    <div class="cat-meta">
+                      <strong>Gaming Cam</strong>
+                      <span>Top Facecam + Vertical Game</span>
+                    </div>
+                  </button>
+                  <button class="cat-card" data-cat="podcast" type="button">
+                    <div class="cat-wireframe wf-podcast">
+                      <span class="wf-top">H1</span>
+                      <span class="wf-bot">H2</span>
+                    </div>
+                    <div class="cat-meta">
+                      <strong>Podcast</strong>
+                      <span>2-Host Split / Smooth Pan</span>
+                    </div>
+                  </button>
+                  <button class="cat-card" data-cat="normal" type="button">
+                    <div class="cat-wireframe wf-normal">
+                      <span class="wf-full">9:16</span>
+                    </div>
+                    <div class="cat-meta">
+                      <strong>Normal Video</strong>
+                      <span>Subject Track / Blur Fill</span>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <div class="options-panel">
+                <label class="field-label">Pro Editing &amp; AI Options</label>
+                <div class="toggles-grid">
+                  <label class="toggle-chip">
+                    <input type="checkbox" id="opt-multimodal" checked />
+                    <span>Multimodal 360p Critic</span>
+                  </label>
+                  <label class="toggle-chip">
+                    <input type="checkbox" id="opt-jump-cuts" checked />
+                    <span>Silence Jump Cuts</span>
+                  </label>
+                  <label class="toggle-chip">
+                    <input type="checkbox" id="opt-sfx" checked />
+                    <span>SFX + -14 LUFS Audio</span>
+                  </label>
+                  <label class="toggle-chip">
+                    <input type="checkbox" id="opt-flash-hook" />
+                    <span>0.9s Flash-Forward Hook</span>
+                  </label>
+                  <label class="toggle-chip">
+                    <input type="checkbox" id="opt-cache" checked />
+                    <span>Use Analysis Cache</span>
+                  </label>
+                </div>
+                <div class="select-row">
+                  <label class="inline-select">
+                    <span>Target Clips:</span>
+                    <select id="opt-max-clips">
+                      <option value="">Auto (2–15 by duration)</option>
+                      <option value="3">Top 3</option>
+                      <option value="5">Top 5</option>
+                      <option value="8">Top 8</option>
+                      <option value="10">Top 10</option>
+                      <option value="15">Top 15</option>
+                    </select>
+                  </label>
+                  <label class="inline-select">
+                    <span>Whisper:</span>
+                    <select id="opt-whisper">
+                      <option value="base.en">base.en (Fast Pro)</option>
+                      <option value="small.en">small.en (Accurate)</option>
+                      <option value="tiny.en">tiny.en (Ultra Fast)</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Source Info + Heatmap Timeline Strip -->
+          <div class="panel stream-banner hidden" id="stream-banner">
+            <div class="stream-info-left">
+              <div class="stream-title" id="stream-title">--</div>
+              <div class="stream-sub" id="stream-sub">--</div>
+            </div>
+            <div class="heatmap-wrap" id="heatmap-wrap">
+              <div class="heatmap-caption">Stream Timeline &amp; Discovered Hotspots</div>
+              <svg id="heatmap-svg" viewBox="0 0 600 44" preserveAspectRatio="none"></svg>
+            </div>
+          </div>
+
+          <!-- Candidates Deck + Live Progress Dock -->
+          <div class="studio-body">
+            <div class="panel candidates-panel">
+              <div class="panel-header">
+                <div class="panel-title-row">
+                  <h2>Discovered Viral Candidates</h2>
+                  <span class="badge" id="cand-count-badge">0 clips</span>
+                </div>
+                <div class="cand-toolbar">
+                  <button class="btn btn-ghost btn-sm" id="btn-sel-all">Select All</button>
+                  <button class="btn btn-ghost btn-sm" id="btn-sel-top5">Top 5</button>
+                  <button class="btn btn-ghost btn-sm" id="btn-sel-none">Clear</button>
+                  <button class="btn btn-ghost btn-sm hidden" id="btn-resume-batch">Resume Last Batch</button>
+                  <button class="btn btn-success btn-sm" id="btn-render-selected">
+                    🎬 2. Render Selected (<span id="selected-count">0</span>)
+                  </button>
+                </div>
+              </div>
+
+              <div class="candidates-list" id="candidates-list">
+                <div class="empty-state">
+                  <p>Paste a YouTube link above and click <strong>1. Analyze &amp; Hunt Clips</strong> to discover viral moments, preview 360p clips, and customize hooks before rendering.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel console-dock">
+              <div class="panel-header">
+                <h2>Pipeline Progress &amp; Logs</h2>
+                <span class="badge" id="console-pct">0%</span>
+              </div>
+
+              <div class="stepper" id="pipeline-stepper">
+                <div class="step" data-step="ingest"><span class="step-dot"></span>Ingest &amp; VTT</div>
+                <div class="step" data-step="analyze"><span class="step-dot"></span>Two-Stage AI</div>
+                <div class="step" data-step="render"><span class="step-dot"></span>CV + NVENC</div>
+                <div class="step" data-step="complete"><span class="step-dot"></span>Complete</div>
+              </div>
+
+              <div class="progress-track">
+                <div class="progress-fill" id="job-progress-bar" style="width: 0%"></div>
+              </div>
+              <div class="progress-sub" id="job-progress-sub">Waiting for task...</div>
+
+              <pre class="log-console" id="log-console">Ready. Conda env: train_detection</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: SHORTS LIBRARY & 9:16 PLAYER -->
+        <section class="tab-view" id="tab-library">
+          <div class="library-grid">
+            <!-- Left: Batch Selector & Clip List -->
+            <div class="panel lib-list-panel">
+              <div class="panel-header">
+                <h2>Batches</h2>
+                <button class="btn btn-ghost btn-xs" id="btn-refresh-library">Refresh</button>
+              </div>
+              <select class="batch-select" id="batch-select"></select>
+              <div class="lib-batch-actions">
+                <button class="btn btn-secondary btn-xs" id="btn-open-batch-folder">Open Folder</button>
+                <span class="muted-text" id="batch-stats-text">--</span>
+              </div>
+              <div class="lib-clips-list" id="lib-clips-list"></div>
+            </div>
+
+            <!-- Center: 9:16 Phone Studio Player -->
+            <div class="panel lib-player-panel">
+              <div class="player-topbar">
+                <span class="badge badge-accent" id="player-badge">9:16 Preview</span>
+                <div class="player-controls-right">
+                  <label class="toggle-chip compact">
+                    <input type="checkbox" id="opt-safezone" checked />
+                    <span>Shorts Safe-Zone</span>
+                  </label>
+                  <select id="player-speed" class="mini-select">
+                    <option value="0.75">0.75x</option>
+                    <option value="1" selected>1.0x</option>
+                    <option value="1.25">1.25x</option>
+                    <option value="1.5">1.5x</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="phone-frame">
+                <video id="shorts-player" controls loop playsinline preload="auto"></video>
+                <div class="safezone-overlay" id="safezone-overlay">
+                  <div class="sz-top">Reels / Shorts Top Margin</div>
+                  <div class="sz-right">
+                    <span>♥</span><span>💬</span><span>↗</span>
+                  </div>
+                  <div class="sz-bottom">Channel @handle · Description Safe Zone</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Metadata Copy, Rubric & Re-Render -->
+            <div class="panel lib-inspector-panel" id="lib-inspector">
+              <div class="empty-state">
+                <p>Select a rendered Short to inspect specs, copy social metadata, or tweak &amp; re-render.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: CLOUD & SETTINGS -->
+        <section class="tab-view" id="tab-settings">
+          <div class="settings-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Environment &amp; API Credentials (.env)</h2>
+                <button class="btn btn-primary btn-sm" id="btn-save-env">Save .env</button>
+              </div>
+              <p class="panel-desc">API secrets are masked on load and written locally with <code>0600</code> permissions.</p>
+              <div class="env-form" id="env-form"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Azure 24/7 Peak-Time Sync &amp; Upload Queue</h2>
+                <div class="btn-row">
+                  <button class="btn btn-secondary btn-sm" id="btn-azure-dryrun">Preview --dry-run</button>
+                  <button class="btn btn-primary btn-sm" id="btn-azure-sync">Push Queue to Azure</button>
+                </div>
+              </div>
+              <div class="azure-status-row" id="azure-status-row"></div>
+              <pre class="log-console small" id="azure-console">Click "Preview --dry-run" to inspect queued uploads and rsync commands.</pre>
+              <div class="queue-list" id="azure-queue-list"></div>
+
+              <div class="cache-box">
+                <div>
+                  <strong>Local Workspace &amp; 360p Cache</strong>
+                  <p class="muted-text" id="cache-size-text">Calculating cache size...</p>
+                </div>
+                <button class="btn btn-danger btn-sm" id="btn-clear-cache">Clear Work Cache</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal / Toast -->
+  <div class="toast-container" id="toast-container"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
