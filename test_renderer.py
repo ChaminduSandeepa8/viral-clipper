@@ -213,6 +213,36 @@ def run_checks():
 
     assert client.get("/api/media/../../.env").status_code in (403, 404)
     assert client.get("/api/jobs/current").status_code == 200
+
+    # 7b. Switching category before starting a new job preserves chosen category cleanly
+    import src.app as app_mod
+    orig_session = dict(app_mod.STUDIO.session)
+    orig_session_path = app_mod.SESSION_PATH
+    try:
+        with tempfile.TemporaryDirectory() as td_sess:
+            app_mod.SESSION_PATH = Path(td_sess) / "studio_session.json"
+            app_mod.STUDIO.session = {
+                "url": "https://youtu.be/old_mrbeast",
+                "category": "normal",
+                "info": {"title": "Old Video"},
+                "candidates": [{"title": "Old Cand"}],
+                "target_quota": 1,
+                "last_batch_id": "old_batch",
+            }
+            app_mod._prepare_session_for_job("https://youtu.be/8zcR91-807w", "gaming_cam")
+            assert app_mod.STUDIO.session["category"] == "gaming_cam"
+            assert app_mod.STUDIO.session["url"] == "https://youtu.be/8zcR91-807w"
+            assert app_mod.STUDIO.session["info"] is None
+            assert app_mod.STUDIO.session["candidates"] == []
+            app_mod._prepare_session_for_job("https://youtu.be/8zcR91-807w", "podcast")
+            assert app_mod.STUDIO.session["category"] == "podcast"
+    finally:
+        app_mod.SESSION_PATH = orig_session_path
+        app_mod.STUDIO.session = orig_session
+
+    app_js = (BASE_DIR / "src" / "ui" / "app.js").read_text(encoding="utf-8")
+    assert "categoryLockedByUser" in app_js and "pollJob(false, false)" in app_js
+    assert "initialSync && ses.category && !state.categoryLockedByUser" in app_js
     print(f"Desktop Studio API checks passed ({len(batches)} batch(es) listed, range streaming verified)")
 
     # 8. No-caption Audio + Live-Chat excitement fallback checks

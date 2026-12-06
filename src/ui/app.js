@@ -1,5 +1,7 @@
 const state = {
   category: "gaming_cam",
+  categoryLockedByUser: false,
+  lastSessionUrl: "",
   info: null,
   candidates: [],
   selectedIndices: new Set(),
@@ -108,8 +110,9 @@ async function loadTelemetry() {
 }
 
 /* ---------------- Category Cards & Options ---------------- */
-function setCategory(cat) {
+function setCategory(cat, fromUser = false) {
   state.category = cat;
+  if (fromUser) state.categoryLockedByUser = true;
   document.querySelectorAll(".cat-card").forEach((c) => {
     c.classList.toggle("active", c.dataset.cat === cat);
   });
@@ -347,7 +350,7 @@ function setControlsBusy(busy) {
   $("btn-stop-job").classList.toggle("hidden", !busy);
 }
 
-async function pollJob(forceFull = false) {
+async function pollJob(forceFull = false, initialSync = false) {
   try {
     const since = forceFull ? 0 : state.logSeq;
     const data = await api(`/api/jobs/current?since_seq=${since}`);
@@ -376,14 +379,18 @@ async function pollJob(forceFull = false) {
     }
     state.logSeq = job.log_seq;
 
-    // Sync session when idle or just finished analyze/render
-    if (data.session && (forceFull || prevStatus === "running")) {
+    // Sync session only on initial page load or when a running job transitions
+    if (data.session && (initialSync || prevStatus === "running")) {
       const ses = data.session;
-      if (ses.url && !$("input-url").value) $("input-url").value = ses.url;
-      if (ses.category && forceFull) setCategory(ses.category);
-      if (ses.last_batch_id) state.lastBatchId = ses.last_batch_id;
-      if (ses.info) state.info = ses.info;
-      if (Array.isArray(ses.candidates) && (forceFull || job.mode === "analyze" || job.mode === "auto_batch")) {
+      state.lastSessionUrl = ses.url || "";
+      if (initialSync && ses.url && !$("input-url").value) $("input-url").value = ses.url;
+      if (initialSync && ses.category && !state.categoryLockedByUser) setCategory(ses.category, false);
+      if (ses.last_batch_id !== undefined) state.lastBatchId = ses.last_batch_id;
+      if (ses.info !== undefined) {
+        state.info = ses.info;
+        renderStreamBanner();
+      }
+      if (Array.isArray(ses.candidates) && (initialSync || job.mode === "analyze" || job.mode === "auto_batch")) {
         state.candidates = ses.candidates;
         state.selectedIndices = new Set(ses.candidates.map((_, i) => i));
         renderStreamBanner();
@@ -409,10 +416,23 @@ function scheduleNextPoll(ms) {
   state.pollTimer = setTimeout(() => pollJob(false), ms);
 }
 
+function _clearStaleSessionUi(newUrl) {
+  if (newUrl && newUrl !== state.lastSessionUrl) {
+    state.info = null;
+    state.candidates = [];
+    state.selectedIndices.clear();
+    state.lastBatchId = null;
+    renderStreamBanner();
+    renderCandidatesList();
+  }
+}
+
 /* ---------------- Actions (Analyze / Render / Stop / Resume) ---------------- */
 async function startAnalyze() {
   const opts = readPipelineOptions();
   if (!opts.url) return toast("Please enter a YouTube URL first.", true);
+  state.categoryLockedByUser = true;
+  _clearStaleSessionUi(opts.url);
   try {
     $("log-console").textContent = "";
     state.logSeq = 0;
@@ -426,7 +446,7 @@ async function startAnalyze() {
         use_cache: opts.use_cache,
       }),
     });
-    pollJob(true);
+    pollJob(false, false);
   } catch (err) {
     toast(err.message, true);
   }
@@ -436,6 +456,7 @@ async function startRenderSelected(resumeDir = null) {
   const opts = readPipelineOptions();
   const picked = state.candidates.filter((_, i) => state.selectedIndices.has(i));
   if (!picked.length) return toast("Select at least one clip to render.", true);
+  state.categoryLockedByUser = true;
   try {
     $("log-console").textContent = "";
     state.logSeq = 0;
@@ -453,7 +474,7 @@ async function startRenderSelected(resumeDir = null) {
         resume_dir: resumeDir,
       }),
     });
-    pollJob(true);
+    pollJob(false, false);
   } catch (err) {
     toast(err.message, true);
   }
@@ -462,6 +483,8 @@ async function startRenderSelected(resumeDir = null) {
 async function startAutoBatch() {
   const opts = readPipelineOptions();
   if (!opts.url) return toast("Please enter a YouTube URL first.", true);
+  state.categoryLockedByUser = true;
+  _clearStaleSessionUi(opts.url);
   try {
     $("log-console").textContent = "";
     state.logSeq = 0;
@@ -469,7 +492,7 @@ async function startAutoBatch() {
       method: "POST",
       body: JSON.stringify(opts),
     });
-    pollJob(true);
+    pollJob(false, false);
   } catch (err) {
     toast(err.message, true);
   }
@@ -796,7 +819,7 @@ window.addEventListener("DOMContentLoaded", () => {
   });
 
   document.querySelectorAll(".cat-card").forEach((card) => {
-    card.addEventListener("click", () => setCategory(card.dataset.cat));
+    card.addEventListener("click", () => setCategory(card.dataset.cat, true));
   });
 
   $("btn-analyze").addEventListener("click", startAnalyze);
@@ -850,7 +873,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
   loadTelemetry();
   loadBatches();
-  pollJob(true);
+  pollJob(true, true);
   const initialTab = new URLSearchParams(window.location.search).get("tab");
   if (initialTab && ["studio", "library", "settings"].includes(initialTab)) {
     switchTab(initialTab);

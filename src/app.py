@@ -556,6 +556,20 @@ def _resolve_resume_dir(resume_dir: str | None) -> str | None:
     return str(_batch_dir_for_id(name))
 
 
+def _prepare_session_for_job(url: str, category: str):
+    """Commits chosen URL/category immediately so poll/refresh never snaps back to a stale session."""
+    with STUDIO.lock:
+        same_video = STUDIO.session.get("url") == url
+        STUDIO.session["category"] = category
+        if not same_video:
+            STUDIO.session["url"] = url
+            STUDIO.session["info"] = None
+            STUDIO.session["candidates"] = []
+            STUDIO.session["target_quota"] = 0
+            STUDIO.session["last_batch_id"] = None
+        STUDIO.save_session()
+
+
 def _run_background_job(mode: str, target_fn):
     with STUDIO.lock:
         if STUDIO.job["status"] == "running":
@@ -669,6 +683,7 @@ def create_app() -> FastAPI:
         url = req.url.strip()
         if not url:
             raise HTTPException(status_code=400, detail="YouTube URL is required")
+        _prepare_session_for_job(url, req.category)
 
         def _work():
             def _on_prog(ev):
@@ -714,6 +729,9 @@ def create_app() -> FastAPI:
         if not req.clips:
             raise HTTPException(status_code=400, detail="Select at least one clip to render")
         safe_resume_dir = _resolve_resume_dir(req.resume_dir)
+        with STUDIO.lock:
+            STUDIO.session["category"] = req.category
+            STUDIO.save_session()
 
         def _work():
             info = dict(req.info or STUDIO.session.get("info") or {})
@@ -774,6 +792,7 @@ def create_app() -> FastAPI:
         if not url:
             raise HTTPException(status_code=400, detail="YouTube URL is required")
         safe_resume_dir = _resolve_resume_dir(req.resume_dir)
+        _prepare_session_for_job(url, req.category)
 
         def _work():
             def _on_an(ev):
